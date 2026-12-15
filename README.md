@@ -4,7 +4,7 @@ An end-to-end workflow automation that uses **Claude AI** to triage customer sup
 
 Built with **n8n**, the **Claude API (Anthropic)**, **Google Sheets**, **Gmail** and **Telegram**.
 
-<!-- ![Workflow](screenshots/workflow.png) -->
+![Workflow](screenshots/workflow.png)
 
 ---
 
@@ -77,8 +77,8 @@ The OAuth permissions were correct, but the spreadsheet had been created in a di
 
 The workflow was tested with 10 realistic customer messages ([`test-data/test-mesajlari.csv`](test-data/test-mesajlari.csv)) covering every category and urgency level, including both branches of the urgency check (alert sent / no alert).
 
-<!-- ![Google Sheets results](screenshots/sheets.png) -->
-<!-- ![Telegram alert](screenshots/telegram.png) -->
+![Google Sheets results](screenshots/sheets.png)
+![Telegram alert](screenshots/telegram.png)
 
 ## 🚀 Run It Yourself
 
