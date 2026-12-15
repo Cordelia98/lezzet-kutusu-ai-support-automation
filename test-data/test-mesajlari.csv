@@ -1,0 +1,11 @@
+Ad Soyad,E-posta,Sipariş No,Mesaj,Beklenen Kategori,Beklenen Aciliyet
+Ayşe Demir,ayse.demir@example.com,LK-10234,"Bugün gelen kutudaki yoğurt ve tavuk bozuk kokuyordu, buz aküleri de tamamen erimişti. Çocuklarım için yemek yapacaktım, çok sinirliyim!",Şikayet,Yüksek
+Mehmet Kaya,mehmet.kaya@example.com,LK-10235,"Merhaba, Perşembe teslimatını bu hafta için iptal etmek istiyorum. Tatile çıkıyoruz.",İade/İptal,Orta
+Zeynep Arslan,zeynep.arslan@example.com,LK-10236,"Geçen haftaki mantarlı risotto tarifi muhteşemdi! Bütün aile bayıldı, teşekkürler 🙏",Öneri/Övgü,Düşük
+Can Yılmaz,can.yilmaz@example.com,LK-10237,"Kutum saat 20:00'ye kadar gelmedi, kargo takipte 'teslim edildi' yazıyor ama kapıda hiçbir şey yok.",Teslimat,Yüksek
+Elif Şahin,elif.sahin@example.com,LK-10238,"Vegan menü seçeneğiniz var mı? Varsa aboneliğimi ona çevirmek istiyorum.",Soru,Düşük
+Burak Öztürk,burak.ozturk@example.com,LK-10239,"Üçüncü kez kutudan bir malzeme eksik çıkıyor. Bu sefer de zeytinyağı yoktu. Artık gerçekten yoruldum.",Şikayet,Yüksek
+Selin Çelik,selin.celik@example.com,LK-10240,"Bu ay kartımdan iki kez ücret çekilmiş, bir tanesinin iadesini rica ediyorum.",İade/İptal,Orta
+Emre Aydın,emre.aydin@example.com,LK-10241,"Teslimatı öğleden sonra yerine sabah alabilir miyim? İşe gitmeden teslim almak istiyorum.",Teslimat,Orta
+Deniz Koç,deniz.koc@example.com,LK-10242,"Tariflerde porsiyon sayısı biraz az geliyor, 4 kişilik kutu seçeneği eklemeyi düşünür müsünüz?",Öneri/Övgü,Düşük
+Hakan Polat,hakan.polat@example.com,LK-10243,"Aboneliğimi tamamen iptal etmek istiyorum. Son kutudaki sebzelerin yarısı çürüktü, param boşa gitti.",Şikayet,Yüksek
