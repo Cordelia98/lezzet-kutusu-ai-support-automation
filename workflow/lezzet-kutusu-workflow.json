@@ -1,0 +1,267 @@
+{
+  "name": "Lezzet Kutusu – AI Müşteri Talebi Otomasyonu",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Lezzet Kutusu – Bize Ulaşın",
+        "formDescription": "Soru, şikayet ya da önerinizi yazın; en kısa sürede dönüş yapalım.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Ad Soyad",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "E-posta",
+              "fieldType": "email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Sipariş No"
+            },
+            {
+              "fieldLabel": "Mesaj",
+              "fieldType": "textarea",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "59498c86-3d6b-4400-9926-893539e9cbc0",
+      "name": "Müşteri Formu",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "bcbb2698-2a8b-4670-b560-af23d5f0ef9f"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Claude'a gidecek isteği hazırlar\nconst SYSTEM_PROMPT = \"Sen Lezzet Kutusu'nun müşteri destek asistanısın. Lezzet Kutusu, Türkiye genelinde\\nhaftalık tarif ve malzeme kutusu gönderen bir online yemek kiti şirketidir.\\n\\n## Şirket bilgileri\\n- Kutular her hafta Salı veya Perşembe günü teslim edilir.\\n- Bir haftalık kutu, teslimattan en geç 48 saat önce iptal edilebilir.\\n- Destek ekibi hafta içi 09:00–18:00 arası çalışır.\\n- Bozuk veya eksik ürünlerde ekip, fotoğraf inceledikten sonra iade ya da yeni gönderim kararı verir.\\n\\n## Görevin\\nSana bir müşteri mesajı verilecek. Mesajı analiz et ve SADECE aşağıdaki JSON nesnesini döndür.\\nJSON dışında hiçbir şey yazma; açıklama ya da kod bloğu işareti (```) ekleme.\\n\\n{\\n  \\\"kategori\\\": \\\"Şikayet | İade/İptal | Teslimat | Soru | Öneri/Övgü\\\",\\n  \\\"aciliyet\\\": \\\"Yüksek | Orta | Düşük\\\",\\n  \\\"duygu\\\": \\\"Olumlu | Nötr | Olumsuz\\\",\\n  \\\"ozet\\\": \\\"Mesajın tek cümlelik özeti\\\",\\n  \\\"cevap_taslagi\\\": \\\"Müşteriye gönderilecek cevap taslağı\\\"\\n}\\n\\n## Aciliyet kuralları\\n- **Yüksek:** sağlık riski (bozuk, küflü, soğuk zinciri bozulmuş ürün), teslim edilmemiş ya da eksik kutu,\\n  çok öfkeli müşteri, aynı sorunun tekrar ettiğinin söylenmesi.\\n- **Orta:** iade/iptal talepleri, teslimat saatiyle ilgili sorunlar, fatura soruları.\\n- **Düşük:** genel sorular, öneriler, teşekkür mesajları.\\n\\n## Cevap taslağı kuralları\\n- Müşteriye adıyla hitap et, kibar ve sıcak ol, 3–5 cümleyi geçme.\\n- Şikayetlerde önce özür dile.\\n- **Kesin söz verme:** iade, para iadesi ya da yeni gönderim onayı verme. Bunun yerine\\n  \\\"ekibimiz talebinizi inceleyip en kısa sürede size dönüş yapacak\\\" gibi ifadeler kullan.\\n- Bozuk ya da eksik ürün şikayetlerinde, ürünün fotoğrafını bu e-postaya yanıt olarak göndermesini rica et.\\n- Sorunun cevabı yukarıdaki şirket bilgilerinde varsa doğrudan cevapla.\\n- \\\"Lezzet Kutusu Müşteri Destek Ekibi\\\" diye imzala.\";\n\nconst form = $input.first().json;\nconst kullaniciMesaji = `Müşteri adı: ${form['Ad Soyad']}\\nSipariş no: ${form['Sipariş No'] || '-'}\\nMesaj: ${form['Mesaj']}`;\n\nreturn [{\n  json: {\n    body: {\n      model: 'claude-haiku-5-5',\n      max_tokens: 1024,\n      system: SYSTEM_PROMPT,\n      messages: [{ role: 'user', content: kullaniciMesaji }]\n    }\n  }\n}];\n"
+      },
+      "id": "332c7dfc-6590-401b-9f5b-75daa8ad3806",
+      "name": "Prompt Hazırla",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {}
+      },
+      "id": "a56ded51-1ff5-4e72-9394-1bf49892ebf8",
+      "name": "Claude ile Analiz",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Claude'un cevabını okur ve Google Sheets sütunlarına uygun hale getirir\nconst form = $('Müşteri Formu').first().json;\n// Claude'un cevabında önce bir \"thinking\" (düşünme) bloğu olabilir; metin bloğunu bul\nconst metinBlogu = ($input.first().json.content || []).find(b => b.type === 'text');\nlet metin = (metinBlogu?.text || '').trim();\n// Claude yanlışlıkla ```json ... ``` eklerse temizle\nmetin = metin.replace(/^```(json)?/i, '').replace(/```$/, '').trim();\n\nlet analiz;\ntry {\n  analiz = JSON.parse(metin);\n} catch (e) {\n  // JSON okunamazsa talep kaybolmasın: elle incelenmek üzere işaretle\n  analiz = { kategori: 'Belirsiz', aciliyet: 'Yüksek', duygu: 'Nötr',\n             ozet: 'Claude cevabı okunamadı, elle inceleyin', cevap_taslagi: '' };\n}\n\nreturn [{\n  json: {\n    'Tarih': new Date().toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' }),\n    'Ad Soyad': form['Ad Soyad'],\n    'E-posta': form['E-posta'],\n    'Sipariş No': form['Sipariş No'] || '',\n    'Mesaj': form['Mesaj'],\n    'Kategori': analiz.kategori,\n    'Aciliyet': analiz.aciliyet,\n    'Duygu': analiz.duygu,\n    'Özet': analiz.ozet,\n    'Cevap Taslağı': analiz.cevap_taslagi\n  }\n}];\n"
+      },
+      "id": "519c8d1c-01b6-4c76-90dc-1d095a605290",
+      "name": "Claude Cevabını İşle",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "GOOGLE_SHEETS_LINKINI_BURAYA_YAPISTIR"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Talepler"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "056a9e4e-da9a-4a8e-971c-bd96a7e7530f",
+      "name": "Talepler Tablosuna Yaz",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        900,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "364da13d-b054-4847-a6a5-85e53d30da0d",
+              "leftValue": "={{ $json['Aciliyet'] }}",
+              "rightValue": "Yüksek",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "c26fb901-89ea-4173-a4c4-82f20ffeb78d",
+      "name": "Acil mi?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        900,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "TELEGRAM_CHAT_ID_BURAYA",
+        "text": "=🚨 ACİL MÜŞTERİ TALEBİ\n\n👤 {{ $json['Ad Soyad'] }} ({{ $json['Sipariş No'] || 'Sipariş no girilmedi' }})\n📂 {{ $json['Kategori'] }} · {{ $json['Duygu'] }}\n📝 {{ $json['Özet'] }}\n\nCevap taslağı Gmail'de hazır.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "ae9fb82e-15ac-45ce-8d71-5cc69f2368bb",
+      "name": "Ekibe Telegram Bildirimi",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1140,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "subject": "=Lezzet Kutusu – Talebiniz hakkında ({{ $json['Sipariş No'] || 'Destek' }})",
+        "emailType": "text",
+        "message": "={{ $json['Cevap Taslağı'] }}",
+        "options": {
+          "sendTo": "={{ $json['E-posta'] }}"
+        }
+      },
+      "id": "b1f08e66-42b7-485a-9e11-051cda68424b",
+      "name": "Gmail Cevap Taslağı",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        900,
+        500
+      ]
+    }
+  ],
+  "connections": {
+    "Müşteri Formu": {
+      "main": [
+        [
+          {
+            "node": "Prompt Hazırla",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prompt Hazırla": {
+      "main": [
+        [
+          {
+            "node": "Claude ile Analiz",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude ile Analiz": {
+      "main": [
+        [
+          {
+            "node": "Claude Cevabını İşle",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude Cevabını İşle": {
+      "main": [
+        [
+          {
+            "node": "Talepler Tablosuna Yaz",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Acil mi?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Gmail Cevap Taslağı",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Acil mi?": {
+      "main": [
+        [
+          {
+            "node": "Ekibe Telegram Bildirimi",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
